@@ -621,6 +621,21 @@ void app_main(void)
             case UI_KEY_BOOT_OTA0:
             case UI_KEY_FORCE_OTA0: {
                 bool force = (key == UI_KEY_FORCE_OTA0);
+                if (!force) {
+                    const esp_partition_t *ota0 = esp_partition_find_first(
+                        ESP_PARTITION_TYPE_APP, ESP_PARTITION_SUBTYPE_APP_OTA_0, NULL);
+                    esp_app_desc_t desc = {0};
+                    esp_err_t v_err = ota0
+                                      ? esp_ota_get_partition_description(ota0, &desc)
+                                      : ESP_ERR_NOT_FOUND;
+                    if (v_err != ESP_OK) {
+                        snprintf(st->status_msg, sizeof(st->status_msg),
+                                 "ota_0 is empty or invalid (%s).", esp_err_to_name(v_err));
+                        st->status_is_error = true;
+                        dirty = true;
+                        break;
+                    }
+                }
                 vga_ui_shutdown();
                 err = multiboot_launch_ota0(force);
                 vga_ui_init();

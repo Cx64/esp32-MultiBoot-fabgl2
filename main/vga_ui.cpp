@@ -4,9 +4,13 @@
 #include <stdarg.h>
 #include <stdio.h>
 #include <string.h>
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+#include "driver/rtc_io.h"
 #include "esp_app_desc.h"
 #include "esp_heap_caps.h"
 #include "esp_log.h"
+#include "esp32/ulp.h"
 #include "fabgl.h"
 #include "fonts/font_8x16.h"
 #include "soc/rtc_cntl_reg.h"
@@ -366,12 +370,24 @@ void vga_ui_shutdown(void)
         s_ps2_ready = false;
     }
 
-    // Halt the ULP FSM coprocessor cleanly across SW_CPU_RESET so target apps
-    // start with an idle RTC/ULP domain identical to a cold power-on reset.
-    CLEAR_PERI_REG_MASK(SENS_SAR_START_FORCE_REG,
-                        SENS_ULP_CP_START_TOP | SENS_ULP_CP_FORCE_START_TOP);
+    // Stop the running ULP FSM cleanly across SW_CPU_RESET: overwrite FabGL2's
+    // ULP program area (0x000..0x1FF) with HALT, wait longer than the max
+    // ULP delay (~8.2 ms) so the FSM stops in hardware, then release RTC GPIOs.
     CLEAR_PERI_REG_MASK(RTC_CNTL_STATE0_REG, RTC_CNTL_ULP_CP_SLP_TIMER_EN);
     CLEAR_PERI_REG_MASK(RTC_CNTL_INT_ENA_REG, RTC_CNTL_ULP_CP_INT_ENA);
+
+    const uint32_t halt_word = ((uint32_t)OPCODE_HALT << 28);
+    for (int i = 0; i < 0x200; i++) {
+        RTC_SLOW_MEM[i] = halt_word;
+    }
+    vTaskDelay(pdMS_TO_TICKS(15));
+
+    CLEAR_PERI_REG_MASK(SENS_SAR_START_FORCE_REG,
+                        SENS_ULP_CP_START_TOP | SENS_ULP_CP_FORCE_START_TOP);
+    SET_PERI_REG_MASK(RTC_CNTL_INT_CLR_REG, RTC_CNTL_SAR_INT_CLR);
+
+    rtc_gpio_deinit(GPIO_NUM_32);
+    rtc_gpio_deinit(GPIO_NUM_33);
 }
 
 ui_key_t vga_ui_poll_ps2_key(int timeout_ms)

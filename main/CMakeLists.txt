@@ -20,4 +20,5 @@ idf_component_register(SRCS "main.c"
                                      sdmmc
                                      soc
                                      spiffs
+                                     ulp
                                      vfs)

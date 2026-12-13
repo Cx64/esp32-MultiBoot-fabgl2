@@ -40,7 +40,7 @@ Designed for standard **4 MB (`0x400000`)** ESP32 flash configured at `DIO @ 40 
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `nvs` | `data` | `nvs` | `0x009000` | `0x005000` (20 KB) | Shared NVS storage (Wi-Fi/BT/app settings + MultiBoot cache metadata) |
 | `otadata` | `data` | `ota` | `0x00E000` | `0x002000` (8 KB) | Standard OTA selection data |
-| `factory` | `app` | `factory` | `0x010000` | `0x0C0000` (768 KB) | `esp32-MultiBoot-fabgl2` launcher (`366.5 KB`, 52% free) |
+| `factory` | `app` | `factory` | `0x010000` | `0x0C0000` (768 KB) | `esp32-MultiBoot-fabgl2` launcher (`366.7 KB`, 52% free) |
 | `ota_0` | `app` | `ota_0` | `0x0D0000` | `0x1E0000` (1920 KB) | Target firmware slot flashed on demand from MicroSD |
 | `spiffs` | `data` | `spiffs` | `0x2B0000` | `0x150000` (1344 KB) | Shared SPIFFS partition for target apps that mount SPIFFS |
 
@@ -183,5 +183,5 @@ esp32-MultiBoot-fabgl2/
 | :--- | :--- | :--- | :--- |
 | **Milestone 1** | Custom 4 MB `partitions.csv`, `RTC_CNTL_STORE0_REG` + reset-reason bootloader, serial test harness | **Done** | Verified on hardware; `bootloader.bin` `25,376 B` (`0x6320`) |
 | **Milestone 2** | MicroSD FAT32 LFN (`SPI2_HOST`), zero-dep `menu.json` parser + scan fallback, NVS-cached `ota_0` flasher | **Done** | Verified on hardware; single-pass flash + instant CRC32 Cache Hit |
-| **Milestone 3** | Limine-style `80×30` FabGL2 VGA UI (`FONT_8x16`) + PS/2 keyboard, categories, countdown, progress bar | **Done** | Verified on hardware; `366.5 KB` (`factory` 52% free), SPIFFS pre-format & clean ULP halt |
+| **Milestone 3** | Limine-style `80×30` FabGL2 VGA UI (`FONT_8x16`) + PS/2 keyboard, categories, countdown, progress bar | **Done** | Verified on hardware; `366.7 KB` (`factory` 52% free), SPIFFS pre-format & clean ULP halt |
 | **Milestone 4** | Extend `analyze_fw.py` with `--export-sd <dest>` to copy valid `.bin` files and generate `menu.json` | **Done** | Verified; filters incompatible/launcher binaries and populates `esp_app_desc_t` |
