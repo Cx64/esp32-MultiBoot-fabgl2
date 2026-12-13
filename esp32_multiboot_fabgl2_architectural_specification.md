@@ -111,7 +111,7 @@ All binaries (**app-only** format, not merged) and the metadata file reside insi
 
 ### `/firmware/menu.json` Format
 
-Parsed at runtime using **`cJSON`** (built into ESP-IDF, zero external dependencies):
+Parsed at runtime using a lightweight built-in recursive-descent JSON parser (`menu_parser.c`, zero external dependencies, since `cJSON` is no longer built into ESP-IDF `v6.1.1`):
 
 ```
 {
@@ -160,7 +160,7 @@ Parsed at runtime using **`cJSON`** (built into ESP-IDF, zero external dependenc
 
 * Initialize the SD card (standard TTGO VGA32 SPI pinout: `MISO=2`, `MOSI=12`, `CLK=14`, `CS=13`).
 
-* Implement `/firmware/menu.json` parsing with `cJSON` and directory scan fallback.
+* Implement `/firmware/menu.json` parsing (zero-dependency JSON parser) and directory scan fallback.
 
 * Implement `ota_flash_from_sd()` with `0xE9` header validation, NVS cache check (`filename` + `size` + `crc32`), and progress callback.
 

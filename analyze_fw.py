@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
+import argparse
 import json
 import re
+import shutil
 import struct
 import sys
 from pathlib import Path
@@ -16,6 +18,14 @@ DATA_SUBTYPES = {
     0x04: "nvs_keys", 0x81: "fat", 0x82: "spiffs", 0x83: "littlefs",
 }
 STANDARD_DATA = {"nvs", "ota", "phy"}
+CATEGORY_ORDER = {
+    "Emulators": 0,
+    "Games": 1,
+    "Music": 2,
+    "InputOutput": 3,
+    "Library": 4,
+    "Apps": 5,
+}
 
 
 def parse_app_header(data: bytes, offset: int = 0) -> dict | None:
@@ -76,6 +86,39 @@ def scan_fs_hints(data: bytes) -> list[str]:
     return hints
 
 
+def infer_category(build_dir: Path, project: str) -> str:
+    resolved_parts = build_dir.resolve().parts
+    prefix_map = [
+        ("Emulators", "Emulators"),
+        ("Games", "Games"),
+        ("InputOutput", "InputOutput"),
+        ("LibraryFeatures", "Library"),
+        ("Music", "Music"),
+    ]
+    for part in resolved_parts:
+        for prefix, category in prefix_map:
+            if part == prefix or part.startswith(f"{prefix}_"):
+                return category
+
+    low = project.lower()
+    if "c64" in low or "emu" in low:
+        return "Emulators"
+    return "Apps"
+
+
+def make_unique_id(name: str, used: set[str]) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "firmware"
+    slug = slug[:31].rstrip("-") or "firmware"
+    candidate = slug
+    idx = 2
+    while candidate in used:
+        suffix = f"-{idx}"
+        candidate = f"{slug[:31 - len(suffix)].rstrip('-')}{suffix}"
+        idx += 1
+    used.add(candidate)
+    return candidate
+
+
 def analyze_build_dir(build_dir: Path) -> dict | None:
     flasher_json = build_dir / "flasher_args.json"
     if not flasher_json.is_file():
@@ -104,18 +147,27 @@ def analyze_build_dir(build_dir: Path) -> dict | None:
 
     parts = parse_partition_table(pt_path.read_bytes(), 0) if pt_path.is_file() else []
     warnings = []
+    exclude_reasons = []
 
     flash_size = flash_cfg.get("flash_size", hdr["flash_size"]).upper()
     spi_mode = flash_cfg.get("flash_mode", hdr["spi_mode"]).upper()
 
     if hdr["chip"] != "ESP32" or (chip_cfg != "UNKNOWN" and chip_cfg != "ESP32"):
-        warnings.append(f"Chip non compatibile: {hdr['chip']} / {chip_cfg}")
+        msg = f"Chip non compatibile: {hdr['chip']} / {chip_cfg}"
+        warnings.append(msg)
+        exclude_reasons.append(msg)
     if flash_size in ("8MB", "16MB"):
-        warnings.append(f"Flash configurata a {flash_size} (> 4MB)")
+        msg = f"Flash configurata a {flash_size} (> 4MB)"
+        warnings.append(msg)
+        exclude_reasons.append(msg)
     if spi_mode == "QIO":
         warnings.append("SPI mode QIO (verifica compatibilità su TTGO VGA32)")
-    if app_size > MAX_OTA_SIZE:
-        warnings.append(f"App ({app_size / 1024:.1f} KB) supera ota_0 ({MAX_OTA_SIZE / 1024:.0f} KB)")
+    if app_size <= 0 or app_size > MAX_OTA_SIZE:
+        msg = f"App ({app_size / 1024:.1f} KB) supera ota_0 ({MAX_OTA_SIZE / 1024:.0f} KB)"
+        warnings.append(msg)
+        exclude_reasons.append(msg)
+    if hdr["project"] == "esp32-MultiBoot-fabgl2":
+        exclude_reasons.append("Launcher esp32-MultiBoot-fabgl2 escluso dall'export")
 
     extra_parts = [
         f"{p['name']}({p['subtype']}, {p['size'] // 1024}KB)"
@@ -147,12 +199,26 @@ def analyze_build_dir(build_dir: Path) -> dict | None:
         print("  [OK] Nessuna criticità rilevata.")
     print()
 
+    name = hdr["project"] if hdr["project"] != "-" else app_path.stem
     return {
-        "name": hdr["project"] if hdr["project"] != "-" else app_path.stem,
+        "name": name,
         "size_kb": app_size / 1024,
         "flash": f"{flash_size}/{spi_mode}",
         "extra": ", ".join(extra_parts) if extra_parts else "-",
         "status": "WARN" if warnings else "OK",
+        "app_path": app_path,
+        "filename": app_path.name,
+        "project": hdr["project"],
+        "version": hdr["version"],
+        "idf_ver": hdr["idf_ver"],
+        "chip": hdr["chip"],
+        "flash_size": flash_size,
+        "spi_mode": spi_mode,
+        "app_size": app_size,
+        "extra_parts": extra_parts,
+        "build_dir": build_dir,
+        "compatible": len(exclude_reasons) == 0,
+        "exclude_reason": "; ".join(exclude_reasons) if exclude_reasons else None,
     }
 
 
@@ -178,8 +244,89 @@ def discover_builds(paths: list[Path]) -> list[Path]:
     return found
 
 
+def export_to_sd(results: list[dict], dest_dir: Path, timeout_sec: int) -> None:
+    fw_dir = dest_dir / "firmware"
+    fw_dir.mkdir(parents=True, exist_ok=True)
+    clamped_timeout = max(0, min(60, timeout_sec))
+
+    seen_files = set()
+    eligible = []
+    skipped = []
+
+    for r in results:
+        if not r["compatible"]:
+            skipped.append((r["filename"], r["exclude_reason"] or "non compatibile"))
+            continue
+        if r["filename"] in seen_files:
+            skipped.append((r["filename"], "nome file duplicato"))
+            continue
+        seen_files.add(r["filename"])
+        cat = infer_category(r["build_dir"], r["name"])
+        eligible.append((cat, r))
+
+    eligible.sort(key=lambda item: (CATEGORY_ORDER.get(item[0], 99), item[1]["name"].lower(), item[1]["filename"].lower()))
+
+    used_ids: set[str] = set()
+    entries = []
+    for cat, r in eligible:
+        shutil.copy2(r["app_path"], fw_dir / r["filename"])
+        spiffs_note = " [SPIFFS]" if any("spiffs" in ep.lower() for ep in r["extra_parts"]) else ""
+        desc = f"{r['name']} ({r['size_kb']:.1f} KB, IDF {r['idf_ver']}){spiffs_note}"
+        entries.append({
+            "id": make_unique_id(r["name"], used_ids),
+            "name": r["name"],
+            "category": cat,
+            "file": r["filename"],
+            "version": r["version"] if r["version"] != "-" else "",
+            "description": desc,
+        })
+
+    menu_path = fw_dir / "menu.json"
+    menu_payload = {
+        "default_timeout_sec": clamped_timeout,
+        "entries": entries,
+    }
+    menu_path.write_text(json.dumps(menu_payload, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
+
+    print("=== EXPORT SD COMPLETATO ===")
+    print(f"  Destinazione : {fw_dir.resolve()}")
+    print(f"  menu.json    : {menu_path.resolve()} (timeout={clamped_timeout}s)")
+    print(f"  Esportati    : {len(entries)} firmware")
+    if skipped:
+        print(f"  Esclusi      : {len(skipped)}")
+        for fname, reason in skipped:
+            print(f"    - {fname}: {reason}")
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        description="Analizza build ESP-IDF e opzionalmente esporta /firmware + menu.json per esp32-MultiBoot-fabgl2."
+    )
+    parser.add_argument(
+        "paths",
+        nargs="*",
+        default=["."],
+        help="Cartelle build ESP-IDF o directory radice da scansionare (default: .)",
+    )
+    parser.add_argument(
+        "--export-sd",
+        type=Path,
+        default=None,
+        metavar="DEST",
+        help="Esporta i binari compatibili e genera menu.json dentro DEST/firmware/",
+    )
+    parser.add_argument(
+        "--timeout",
+        type=int,
+        default=3,
+        help="Valore default_timeout_sec scritto in menu.json (default: 3, range: 0..60)",
+    )
+    return parser.parse_args()
+
+
 def main():
-    inputs = [Path(arg) for arg in sys.argv[1:]] or [Path(".")]
+    args = parse_args()
+    inputs = [Path(arg) for arg in args.paths]
     builds = discover_builds(inputs)
 
     if not builds:
@@ -200,6 +347,10 @@ def main():
             print(f"{r['name']:<22} {r['size_kb']:>9.1f}  {r['flash']:<10} {r['status']:<6} {r['extra']}")
         max_kb = max(r["size_kb"] for r in results)
         print(f"\nBinario più grande: {max_kb:.1f} KB (margine rispetto a ota_0: {MAX_OTA_SIZE / 1024 - max_kb:.1f} KB)")
+
+    if args.export_sd is not None:
+        print()
+        export_to_sd(results, args.export_sd, args.timeout)
 
 
 if __name__ == "__main__":
