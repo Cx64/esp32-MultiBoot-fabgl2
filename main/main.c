@@ -24,6 +24,7 @@
 #include "esp_log.h"
 #include "esp_ota_ops.h"
 #include "esp_partition.h"
+#include "esp_spiffs.h"
 #include "esp_system.h"
 #include "esp_timer.h"
 #include "nvs_flash.h"
@@ -114,8 +115,11 @@ static void refresh_ota0_summary(ui_state_t *st)
     if (err == ESP_OK) {
         ota_desc.project_name[sizeof(ota_desc.project_name) - 1] = '\0';
         ota_desc.version[sizeof(ota_desc.version) - 1] = '\0';
-        snprintf(st->ota0_summary, sizeof(st->ota0_summary), "%s v%s",
-                 ota_desc.project_name, ota_desc.version);
+        const char *vpfx = (ota_desc.version[0] == 'v' || ota_desc.version[0] == 'V' || ota_desc.version[0] == '\0')
+                           ? ""
+                           : "v";
+        snprintf(st->ota0_summary, sizeof(st->ota0_summary), "%s %s%s",
+                 ota_desc.project_name, vpfx, ota_desc.version);
     } else {
         snprintf(st->ota0_summary, sizeof(st->ota0_summary), "<empty / invalid>");
     }
@@ -204,7 +208,7 @@ static void reload_all(ui_state_t *st, bool remount, bool allow_autoboot)
         multiboot_menu_load(st->menu);
     } else {
         memset(st->menu, 0, sizeof(*st->menu));
-        st->menu->default_timeout_sec = 3;
+        st->menu->default_timeout_sec = MULTIBOOT_DEFAULT_TIMEOUT_SEC;
     }
 
     multiboot_cache_load(&st->cache);
@@ -459,6 +463,44 @@ static void switch_category(ui_state_t *st, int delta)
     apply_category_filter(st, cur_file);
 }
 
+static void ensure_spiffs_ready(void)
+{
+    const esp_partition_t *spiffs_part = esp_partition_find_first(
+        ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, NULL);
+    if (!spiffs_part) {
+        return;
+    }
+
+    esp_vfs_spiffs_conf_t conf = {
+        .base_path = "/spiffs",
+        .partition_label = NULL,
+        .max_files = 1,
+        .format_if_mount_failed = false,
+    };
+
+    if (esp_vfs_spiffs_register(&conf) == ESP_OK) {
+        esp_vfs_spiffs_unregister(NULL);
+        return;
+    }
+
+    ESP_LOGW(TAG, "Shared SPIFFS partition (%" PRIu32 " KB) unformatted; formatting once...",
+             spiffs_part->size / 1024);
+    vga_ui_render_message("Formatting shared SPIFFS (first boot, ~20s)...", false);
+
+    conf.format_if_mount_failed = true;
+    esp_err_t err = esp_vfs_spiffs_register(&conf);
+    if (err == ESP_OK) {
+        size_t total = 0, used = 0;
+        if (esp_spiffs_info(NULL, &total, &used) == ESP_OK) {
+            ESP_LOGI(TAG, "Shared SPIFFS formatted: %u bytes total, %u bytes used",
+                     (unsigned)total, (unsigned)used);
+        }
+        esp_vfs_spiffs_unregister(NULL);
+    } else {
+        ESP_LOGW(TAG, "Shared SPIFFS format failed (%s)", esp_err_to_name(err));
+    }
+}
+
 void app_main(void)
 {
     init_console_uart();
@@ -471,6 +513,7 @@ void app_main(void)
     ESP_ERROR_CHECK(err);
 
     ESP_ERROR_CHECK(vga_ui_init());
+    ensure_spiffs_ready();
 
     ui_state_t *st = calloc(1, sizeof(ui_state_t));
     st->menu = calloc(1, sizeof(multiboot_menu_t));

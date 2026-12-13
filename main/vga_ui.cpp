@@ -9,6 +9,9 @@
 #include "esp_log.h"
 #include "fabgl.h"
 #include "fonts/font_8x16.h"
+#include "soc/rtc_cntl_reg.h"
+#include "soc/sens_reg.h"
+#include "soc/soc.h"
 
 static const char *TAG = "vga_ui";
 
@@ -362,6 +365,13 @@ void vga_ui_shutdown(void)
         fabgl::PS2Controller::end();
         s_ps2_ready = false;
     }
+
+    // Halt the ULP FSM coprocessor cleanly across SW_CPU_RESET so target apps
+    // start with an idle RTC/ULP domain identical to a cold power-on reset.
+    CLEAR_PERI_REG_MASK(SENS_SAR_START_FORCE_REG,
+                        SENS_ULP_CP_START_TOP | SENS_ULP_CP_FORCE_START_TOP);
+    CLEAR_PERI_REG_MASK(RTC_CNTL_STATE0_REG, RTC_CNTL_ULP_CP_SLP_TIMER_EN);
+    CLEAR_PERI_REG_MASK(RTC_CNTL_INT_ENA_REG, RTC_CNTL_ULP_CP_INT_ENA);
 }
 
 ui_key_t vga_ui_poll_ps2_key(int timeout_ms)

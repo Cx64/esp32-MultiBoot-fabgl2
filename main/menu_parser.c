@@ -435,7 +435,7 @@ static bool parse_menu_json_buffer(const char *buf, size_t len, multiboot_menu_t
 
         bool ok = false;
         if (strcmp(key, "default_timeout_sec") == 0) {
-            int timeout = 3;
+            int timeout = MULTIBOOT_DEFAULT_TIMEOUT_SEC;
             ok = json_parse_int(&c, &timeout);
             if (ok) {
                 if (timeout < 0) timeout = 0;
@@ -506,7 +506,7 @@ static bool load_from_menu_json(multiboot_menu_t *menu)
         ESP_LOGW(TAG, "menu.json %s; using directory scan fallback",
                  parsed ? "contained 0 entries" : "is malformed");
         memset(menu, 0, sizeof(*menu));
-        menu->default_timeout_sec = 3;
+        menu->default_timeout_sec = MULTIBOOT_DEFAULT_TIMEOUT_SEC;
         return false;
     }
 
@@ -613,7 +613,7 @@ esp_err_t multiboot_menu_load(multiboot_menu_t *menu)
     }
 
     memset(menu, 0, sizeof(*menu));
-    menu->default_timeout_sec = 3;
+    menu->default_timeout_sec = MULTIBOOT_DEFAULT_TIMEOUT_SEC;
 
     if (!sd_storage_is_mounted()) {
         return ESP_ERR_INVALID_STATE;

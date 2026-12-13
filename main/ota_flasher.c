@@ -358,7 +358,10 @@ esp_err_t multiboot_launch_ota0(bool skip_validation)
             ESP_LOGE(TAG, "ota_0 does not contain a valid app image (%s)", esp_err_to_name(err));
             return err;
         }
-        ESP_LOGI(TAG, "Validated ota_0 image: %s v%s", desc.project_name, desc.version);
+        const char *vpfx = (desc.version[0] == 'v' || desc.version[0] == 'V' || desc.version[0] == '\0')
+                           ? ""
+                           : "v";
+        ESP_LOGI(TAG, "Validated ota_0 image: %s %s%s", desc.project_name, vpfx, desc.version);
 
         err = ensure_boot_partition(ota0);
         if (err != ESP_OK) {

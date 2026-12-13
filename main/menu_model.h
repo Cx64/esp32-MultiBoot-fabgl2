@@ -12,7 +12,8 @@
 extern "C" {
 #endif
 
-#define MULTIBOOT_MAX_ENTRIES 64
+#define MULTIBOOT_MAX_ENTRIES         64
+#define MULTIBOOT_DEFAULT_TIMEOUT_SEC 20
 
 typedef struct {
     char id[32];

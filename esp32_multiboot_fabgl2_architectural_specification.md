@@ -115,7 +115,7 @@ Parsed at runtime using a lightweight built-in recursive-descent JSON parser (`m
 
 ```
 {
-  "default_timeout_sec": 3,
+  "default_timeout_sec": 20,
   "entries": [
     {
       "id": "c64",

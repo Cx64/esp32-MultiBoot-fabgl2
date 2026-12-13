@@ -19,4 +19,5 @@ idf_component_register(SRCS "main.c"
                                      nvs_flash
                                      sdmmc
                                      soc
+                                     spiffs
                                      vfs)

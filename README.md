@@ -19,15 +19,16 @@ Target firmwares (`esp32-c64-fabgl2`, `PCEmulator`, `VIC20`, `Freedoom`, etc.) h
    - Because the reset reason is not a software reset (`RESET_REASON_CPU0_SW` / `RESET_REASON_CORE_SW`) and/or the magic number (`0xFA8B0071`) is absent, the bootloader ignores `otadata` and forces booting **`FACTORY_INDEX`** (`esp32-MultiBoot-fabgl2`).
 2. **VGA Boot Menu (`80×30` Text Mode, Zero PSRAM):**
    - Renders directly into an internal-DRAM text cell map driven by `fabgl::VGATextController` (`640×480 @ 60 Hz`, `FONT_8x16` CP437, 16 colors, ISR on CPU1), leaving full headroom for MicroSD and OTA operations on CPU0 without PSRAM.
+   - Verifies (and automatically formats once on first boot) the shared `1344 KB` `spiffs` partition so SPIFFS-based target apps mount `/spiffs` instantaneously without stalling their video/audio drivers.
    - Mounts MicroSD (`/sdcard`), parses `/firmware/menu.json` using a built-in zero-dependency recursive-descent JSON parser (`menu_parser.c`, since `cJSON` is not shipped in ESP-IDF v6.1.1), and falls back automatically to scanning `/firmware/*.bin` with `esp_app_desc_t` metadata peeking.
-   - If the NVS-cached firmware is present and available on the SD card, highlights it and starts a configurable auto-boot countdown (`default_timeout_sec`, interruptible by any key).
+   - If the NVS-cached firmware is present and available on the SD card, highlights it and starts a configurable auto-boot countdown (`default_timeout_sec`, default `20s`, interruptible by any key).
 3. **NVS Cache Check & Single-Pass OTA Flashing:**
    - Validates `0xE9` image magic, `ESP32` chip ID (`0x0000`), and size (`<= 1920 KB`).
    - Compares `(filename, file_size, crc32)` via `esp_rom_crc32_le` against NVS metadata (`last_file`, `last_size`, `last_crc`):
      - **Cache Hit:** Skips flash erase/write completely (zero flash wear, instant boot).
      - **Cache Miss:** Streams the `.bin` into `ota_0` (`8 KB` buffer) with a live VGA CP437 + serial progress bar and persists the updated NVS cache.
 4. **One-Shot Target Handoff:**
-   - Cleanly stops PS/2 (`PS2Controller::end()`), unmounts MicroSD, updates `otadata` to `ota_0` only when needed (`esp_ota_set_boot_partition`), writes `0xFA8B0071` into `RTC_CNTL_STORE0_REG`, and calls `esp_restart()`.
+   - Cleanly stops PS/2 (`PS2Controller::end()`), halts the ULP FSM coprocessor, unmounts MicroSD, updates `otadata` to `ota_0` only when needed (`esp_ota_set_boot_partition`), writes `0xFA8B0071` into `RTC_CNTL_STORE0_REG`, and calls `esp_restart()`.
    - The bootloader sees both a software reset and `0xFA8B0071`, clears the register, and boots `ota_0` (falling back automatically to `factory` if `ota_0` is empty/corrupt).
    - Pressing **Reset (`EN`)** or power-cycling always returns directly to `esp32-MultiBoot-fabgl2`.
 
@@ -39,7 +40,7 @@ Designed for standard **4 MB (`0x400000`)** ESP32 flash configured at `DIO @ 40 
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | `nvs` | `data` | `nvs` | `0x009000` | `0x005000` (20 KB) | Shared NVS storage (Wi-Fi/BT/app settings + MultiBoot cache metadata) |
 | `otadata` | `data` | `ota` | `0x00E000` | `0x002000` (8 KB) | Standard OTA selection data |
-| `factory` | `app` | `factory` | `0x010000` | `0x0C0000` (768 KB) | `esp32-MultiBoot-fabgl2` launcher (`344.5 KB`, 55% free) |
+| `factory` | `app` | `factory` | `0x010000` | `0x0C0000` (768 KB) | `esp32-MultiBoot-fabgl2` launcher (`366.5 KB`, 52% free) |
 | `ota_0` | `app` | `ota_0` | `0x0D0000` | `0x1E0000` (1920 KB) | Target firmware slot flashed on demand from MicroSD |
 | `spiffs` | `data` | `spiffs` | `0x2B0000` | `0x150000` (1344 KB) | Shared SPIFFS partition for target apps that mount SPIFFS |
 
@@ -89,7 +90,7 @@ Use `analyze_fw.py` to inspect ESP-IDF build directories or automatically copy a
 python3 analyze_fw.py /path/to/esp32-c64-fabgl2/build /path/to/FabGL2/apps
 
 # Export compatible binaries and generate /firmware/menu.json on your SD card
-python3 analyze_fw.py --export-sd /media/user/SDCARD --timeout 3 \
+python3 analyze_fw.py --export-sd /media/user/SDCARD --timeout 20 \
   /path/to/esp32-c64-fabgl2/build /path/to/FabGL2/apps
 ```
 
@@ -111,7 +112,7 @@ python3 analyze_fw.py --export-sd /media/user/SDCARD --timeout 3 \
 
 ```json
 {
-  "default_timeout_sec": 3,
+  "default_timeout_sec": 20,
   "entries": [
     {
       "id": "esp32-c64-fabgl2",
@@ -182,5 +183,5 @@ esp32-MultiBoot-fabgl2/
 | :--- | :--- | :--- | :--- |
 | **Milestone 1** | Custom 4 MB `partitions.csv`, `RTC_CNTL_STORE0_REG` + reset-reason bootloader, serial test harness | **Done** | Verified on hardware; `bootloader.bin` `25,376 B` (`0x6320`) |
 | **Milestone 2** | MicroSD FAT32 LFN (`SPI2_HOST`), zero-dep `menu.json` parser + scan fallback, NVS-cached `ota_0` flasher | **Done** | Verified on hardware; single-pass flash + instant CRC32 Cache Hit |
-| **Milestone 3** | Limine-style `80×30` FabGL2 VGA UI (`FONT_8x16`) + PS/2 keyboard, categories, countdown, progress bar | **Done** | Verified on hardware; `344.5 KB` (`factory` 55% free), `17.3 KB` static DRAM |
+| **Milestone 3** | Limine-style `80×30` FabGL2 VGA UI (`FONT_8x16`) + PS/2 keyboard, categories, countdown, progress bar | **Done** | Verified on hardware; `366.5 KB` (`factory` 52% free), SPIFFS pre-format & clean ULP halt |
 | **Milestone 4** | Extend `analyze_fw.py` with `--export-sd <dest>` to copy valid `.bin` files and generate `menu.json` | **Done** | Verified; filters incompatible/launcher binaries and populates `esp_app_desc_t` |

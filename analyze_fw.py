@@ -318,8 +318,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--timeout",
         type=int,
-        default=3,
-        help="Valore default_timeout_sec scritto in menu.json (default: 3, range: 0..60)",
+        default=20,
+        help="Valore default_timeout_sec scritto in menu.json (default: 20, range: 0..60)",
     )
     return parser.parse_args()
 
