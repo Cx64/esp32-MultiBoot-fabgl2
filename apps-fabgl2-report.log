@@ -1,0 +1,459 @@
+=== Altair8800 (Altair8800.bin) ===
+  Build dir : Emulators_Altair8800
+  App size  : 1130.1 KB (0x11A870) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (20.0 KB)
+    - phy_init       data phy        @ 0x00E000 (8.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (2048.0 KB)
+    - spiffs         data spiffs     @ 0x210000 (1984.0 KB)
+  [!] Partizioni dati extra richieste: spiffs(spiffs, 1984KB)
+
+=== MacEmulator (MacEmulator.bin) ===
+  Build dir : Emulators_MacEmulator
+  App size  : 1365.6 KB (0x155650) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 80m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (20.0 KB)
+    - otadata        data ota        @ 0x00E000 (8.0 KB)
+    - app0           app  app(0x10)  @ 0x010000 (3072.0 KB)
+    - spiffs         data spiffs     @ 0x310000 (960.0 KB)
+  [!] Partizioni dati extra richieste: spiffs(spiffs, 960KB)
+
+=== MultitaskingCPM (MultitaskingCPM.bin) ===
+  Build dir : Emulators_MultitaskingCPM
+  App size  : 1445.0 KB (0x169420) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (20.0 KB)
+    - phy_init       data phy        @ 0x00E000 (8.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (2048.0 KB)
+    - spiffs         data spiffs     @ 0x210000 (1984.0 KB)
+  [!] Partizioni dati extra richieste: spiffs(spiffs, 1984KB)
+
+=== PCEmulator (PCEmulator.bin) ===
+  Build dir : Emulators_PCEmulator
+  App size  : 1461.2 KB (0x16D4B0) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (20.0 KB)
+    - otadata        data ota        @ 0x00E000 (8.0 KB)
+    - app0           app  app(0x10)  @ 0x010000 (3072.0 KB)
+    - spiffs         data spiffs     @ 0x310000 (960.0 KB)
+  [!] Partizioni dati extra richieste: spiffs(spiffs, 960KB)
+
+=== VIC20 (VIC20.bin) ===
+  Build dir : Emulators_VIC20
+  App size  : 1461.0 KB (0x16D3D0) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (20.0 KB)
+    - otadata        data ota        @ 0x00E000 (8.0 KB)
+    - app0           app  app(0x10)  @ 0x010000 (3072.0 KB)
+    - spiffs         data spiffs     @ 0x310000 (960.0 KB)
+  [!] Partizioni dati extra richieste: spiffs(spiffs, 960KB)
+
+=== ClassicRacer (ClassicRacer.bin) ===
+  Build dir : Games_ClassicRacer
+  App size  : 272.6 KB (0x44280) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (20.0 KB)
+    - phy_init       data phy        @ 0x00E000 (8.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (2048.0 KB)
+    - spiffs         data spiffs     @ 0x210000 (1984.0 KB)
+  [!] Partizioni dati extra richieste: spiffs(spiffs, 1984KB)
+
+=== ElMuro (ElMuro.bin) ===
+  Build dir : Games_ElMuro
+  App size  : 206.3 KB (0x33920) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== Freedoom (Freedoom.bin) ===
+  Build dir : Games_Freedoom
+  App size  : 738.2 KB (0xB88C0) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 80m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== SpaceInvaders (SpaceInvaders.bin) ===
+  Build dir : Games_SpaceInvaders
+  App size  : 727.1 KB (0xB5C60) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== AnsiTerminal (AnsiTerminal.bin) ===
+  Build dir : InputOutput_AnsiTerminal
+  App size  : 539.5 KB (0x86DE0) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== FileBrowser (FileBrowser.bin) ===
+  Build dir : InputOutput_FileBrowser
+  App size  : 1265.3 KB (0x13C540) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 80m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (20.0 KB)
+    - phy_init       data phy        @ 0x00E000 (8.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (2048.0 KB)
+    - spiffs         data spiffs     @ 0x210000 (1984.0 KB)
+  [!] Partizioni dati extra richieste: spiffs(spiffs, 1984KB)
+
+=== NetworkTerminal (NetworkTerminal.bin) ===
+  Build dir : InputOutput_NetworkTerminal
+  App size  : 915.7 KB (0xE4ED0) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== Audio (Audio.bin) ===
+  Build dir : LibraryFeatures_Audio
+  App size  : 605.1 KB (0x97450) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== BTKeyboardScanCodes (BTKeyboardScanCodes.bin) ===
+  Build dir : LibraryFeatures_BTKeyboardScanCodes
+  App size  : 601.3 KB (0x96540) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== BTMouseStudio (BTMouseStudio.bin) ===
+  Build dir : LibraryFeatures_BTMouseStudio
+  App size  : 520.3 KB (0x82150) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== CollisionDetection (CollisionDetection.bin) ===
+  Build dir : LibraryFeatures_CollisionDetection
+  App size  : 191.3 KB (0x2FD30) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== CompositeBaseExample (CompositeBaseExample.bin) ===
+  Build dir : LibraryFeatures_CompositeBaseExample
+  App size  : 280.4 KB (0x46170) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== DirectVGA (DirectVGA.bin) ===
+  Build dir : LibraryFeatures_DirectVGA
+  App size  : 165.9 KB (0x29770) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== DoubleBuffer (DoubleBuffer.bin) ===
+  Build dir : LibraryFeatures_DoubleBuffer
+  App size  : 187.6 KB (0x2EE60) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== GraphicalUserInterface (GraphicalUserInterface.bin) ===
+  Build dir : LibraryFeatures_GraphicalUserInterface
+  App size  : 687.0 KB (0xABBF0) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 80m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== HardwareTest (HardwareTest.bin) ===
+  Build dir : LibraryFeatures_HardwareTest
+  App size  : 894.3 KB (0xDF940) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [!] Stringhe filesystem interno trovate nel binario: SPIFFS
+
+=== InputBox (InputBox.bin) ===
+  Build dir : LibraryFeatures_InputBox
+  App size  : 1057.3 KB (0x108520) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (20.0 KB)
+    - phy_init       data phy        @ 0x00E000 (8.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (2048.0 KB)
+    - spiffs         data spiffs     @ 0x210000 (1984.0 KB)
+  [!] Partizioni dati extra richieste: spiffs(spiffs, 1984KB)
+
+=== KeyboardScanCodes (KeyboardScanCodes.bin) ===
+  Build dir : LibraryFeatures_KeyboardScanCodes
+  App size  : 276.7 KB (0x452E0) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== KeyboardVirtualKeys (KeyboardVirtualKeys.bin) ===
+  Build dir : LibraryFeatures_KeyboardVirtualKeys
+  App size  : 322.0 KB (0x507F0) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== LoopbackTerminal (LoopbackTerminal.bin) ===
+  Build dir : LibraryFeatures_LoopbackTerminal
+  App size  : 259.5 KB (0x40E10) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== ModelineStudio (ModelineStudio.bin) ===
+  Build dir : LibraryFeatures_ModelineStudio
+  App size  : 216.0 KB (0x35FE0) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== MouseOnScreen (MouseOnScreen.bin) ===
+  Build dir : LibraryFeatures_MouseOnScreen
+  App size  : 208.4 KB (0x341A0) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== MouseStudio (MouseStudio.bin) ===
+  Build dir : LibraryFeatures_MouseStudio
+  App size  : 196.6 KB (0x31270) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== SimpleTerminalOut (SimpleTerminalOut.bin) ===
+  Build dir : LibraryFeatures_SimpleTerminalOut
+  App size  : 295.2 KB (0x49D00) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== SimpleTextTerminalOut (SimpleTextTerminalOut.bin) ===
+  Build dir : LibraryFeatures_SimpleTextTerminalOut
+  App size  : 269.5 KB (0x435F0) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== Sprites (Sprites.bin) ===
+  Build dir : LibraryFeatures_Sprites
+  App size  : 181.3 KB (0x2D520) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== TFTTest (TFTTest.bin) ===
+  Build dir : LibraryFeatures_TFTTest
+  App size  : 650.6 KB (0xA2A40) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32-S3 | Flash: 16MB | SPI: DIO @ 80m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [!] Chip non compatibile: ESP32-S3 / ESP32S3
+  [!] Flash configurata a 16MB (> 4MB)
+
+=== TerminalCharSet (TerminalCharSet.bin) ===
+  Build dir : LibraryFeatures_TerminalCharSet
+  App size  : 258.5 KB (0x409D0) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== DrumMachine (DrumMachine.bin) ===
+  Build dir : Music_DrumMachine
+  App size  : 3415.8 KB (0x355F00) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (4032.0 KB)
+  [!] App (3415.8 KB) supera ota_0 (2944 KB)
+  [!] Stringhe filesystem interno trovate nel binario: SPIFFS
+
+=== Songs (Songs.bin) ===
+  Build dir : Music_Songs
+  App size  : 270.4 KB (0x439A0) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== SoundChipSimulator (SoundChipSimulator.bin) ===
+  Build dir : Music_SoundChipSimulator
+  App size  : 288.0 KB (0x48000) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== Synth (Synth.bin) ===
+  Build dir : Music_Synth
+  App size  : 623.4 KB (0x9BD70) | Offset originale: 0x10000
+  Versione  : v2.0.0-37-g2c6bde5 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 80m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (24.0 KB)
+    - phy_init       data phy        @ 0x00F000 (4.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1500.0 KB)
+  [OK] Nessuna criticità rilevata.
+
+=== RIEPILOGO COMPARATIVO ===
+PROGETTO                APP (KB)  FLASH/SPI  STATO  PARTIZIONI EXTRA
+---------------------------------------------------------------------------
+Altair8800                1130.1  4MB/DIO    WARN   spiffs(spiffs, 1984KB)
+MacEmulator               1365.6  4MB/DIO    WARN   spiffs(spiffs, 960KB)
+MultitaskingCPM           1445.0  4MB/DIO    WARN   spiffs(spiffs, 1984KB)
+PCEmulator                1461.2  4MB/DIO    WARN   spiffs(spiffs, 960KB)
+VIC20                     1461.0  4MB/DIO    WARN   spiffs(spiffs, 960KB)
+ClassicRacer               272.6  4MB/DIO    WARN   spiffs(spiffs, 1984KB)
+ElMuro                     206.3  4MB/DIO    OK     -
+Freedoom                   738.2  4MB/DIO    OK     -
+SpaceInvaders              727.1  4MB/DIO    OK     -
+AnsiTerminal               539.5  4MB/DIO    OK     -
+FileBrowser               1265.3  4MB/DIO    WARN   spiffs(spiffs, 1984KB)
+NetworkTerminal            915.7  4MB/DIO    OK     -
+Audio                      605.1  4MB/DIO    OK     -
+BTKeyboardScanCodes        601.3  4MB/DIO    OK     -
+BTMouseStudio              520.3  4MB/DIO    OK     -
+CollisionDetection         191.3  4MB/DIO    OK     -
+CompositeBaseExample       280.4  4MB/DIO    OK     -
+DirectVGA                  165.9  4MB/DIO    OK     -
+DoubleBuffer               187.6  4MB/DIO    OK     -
+GraphicalUserInterface     687.0  4MB/DIO    OK     -
+HardwareTest               894.3  4MB/DIO    WARN   -
+InputBox                  1057.3  4MB/DIO    WARN   spiffs(spiffs, 1984KB)
+KeyboardScanCodes          276.7  4MB/DIO    OK     -
+KeyboardVirtualKeys        322.0  4MB/DIO    OK     -
+LoopbackTerminal           259.5  4MB/DIO    OK     -
+ModelineStudio             216.0  4MB/DIO    OK     -
+MouseOnScreen              208.4  4MB/DIO    OK     -
+MouseStudio                196.6  4MB/DIO    OK     -
+SimpleTerminalOut          295.2  4MB/DIO    OK     -
+SimpleTextTerminalOut      269.5  4MB/DIO    OK     -
+Sprites                    181.3  4MB/DIO    OK     -
+TFTTest                    650.6  16MB/DIO   WARN   -
+TerminalCharSet            258.5  4MB/DIO    OK     -
+DrumMachine               3415.8  4MB/DIO    WARN   -
+Songs                      270.4  4MB/DIO    OK     -
+SoundChipSimulator         288.0  4MB/DIO    OK     -
+Synth                      623.4  4MB/DIO    OK     -
+
+Binario più grande: 3415.8 KB (margine rispetto a ota_0: -471.8 KB)

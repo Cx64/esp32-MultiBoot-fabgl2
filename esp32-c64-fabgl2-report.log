@@ -1,0 +1,12 @@
+=== esp32-c64-fabgl2 (esp32-c64-fabgl2.bin) ===
+  Build dir : /home/user/Projects/esp32-c64-fabgl2/build
+  App size  : 1326.9 KB (0x14BBA0) | Offset originale: 0x10000
+  Versione  : 0.19.2 | ESP-IDF: v6.1.1
+  Target    : ESP32 | Flash: 4MB | SPI: DIO @ 40m
+  Partizioni (da partition-table.bin):
+    - nvs            data nvs        @ 0x009000 (20.0 KB)
+    - otadata        data ota        @ 0x00E000 (8.0 KB)
+    - factory        app  app(0x00)  @ 0x010000 (1920.0 KB)
+    - ota_0          app  app(0x10)  @ 0x1F0000 (2048.0 KB)
+  [OK] Nessuna criticità rilevata.
+

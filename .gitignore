@@ -1,0 +1,8 @@
+build/
+sdkconfig
+sdkconfig.old
+managed_components/
+.cache/
+__pycache__/
+*.swp
+.DS_Store
