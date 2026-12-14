@@ -1,0 +1,257 @@
+From 8ed521aafa94196215d082f41bb7cb67c2fcc39a Mon Sep 17 00:00:00 2001
+From: Cx64 <l.montecchiani@gmail.com>
+Date: Mon, 14 Dec 2026 17:53:32 +0100
+Subject: [PATCH] PS2Controller/Mouse: recover PS/2 mouse after Wi-Fi/BLE RF
+ init (phy_init)
+
+On classic ESP32 boards sharing the 5V rail (e.g. LilyGO TTGO VGA32), the RF TX calibration current spike during phy_init (Wi-Fi or BLE) can brownout-reset an attached PS/2 mouse. Per the PS/2 specification, the mouse resets into Data Reporting Disabled and standard 3-byte mode, leaving the cursor frozen even though RTC_IO, IO_MUX, RTC_CNTL_INT_ENA, and ULP Port 1 state remain intact. Adds PS2Device::send_cmdStatusRequest() (0xE9), makes Mouse::reset() thread-safe (PS2DeviceLock + draining trailing 0x00 device ID), adds Mouse::recover() / PS2Controller::recoverMouse(), and calls it after Wi-Fi/BLE RF initialization.
+---
+ .../fabgl/src/comdrivers/blehidhost.cpp       |  2 ++
+ components/fabgl/src/comdrivers/blemidi.cpp   |  3 +++
+ .../fabgl/src/comdrivers/ps2controller.cpp    |  9 ++++++++
+ .../fabgl/src/comdrivers/ps2controller.h      |  5 ++++
+ components/fabgl/src/comdrivers/ps2device.cpp | 20 ++++++++++++++++
+ components/fabgl/src/comdrivers/ps2device.h   |  1 +
+ components/fabgl/src/devdrivers/mouse.cpp     | 23 +++++++++++++++++++
+ components/fabgl/src/devdrivers/mouse.h       | 10 ++++++++
+ components/fabgl/src/network/netutils.cpp     |  7 ++++++
+ 9 files changed, 80 insertions(+)
+
+diff --git a/components/fabgl/src/comdrivers/blehidhost.cpp b/components/fabgl/src/comdrivers/blehidhost.cpp
+index 3f1a166..43a1caf 100644
+--- a/components/fabgl/src/comdrivers/blehidhost.cpp
++++ b/components/fabgl/src/comdrivers/blehidhost.cpp
+@@ -1360,6 +1360,8 @@ bool BLEHIDHost::begin()
+     return false;
+   }
+ 
++  PS2Controller::recoverMouse();
++
+   ble_hs_cfg.sync_cb         = hostSynced;
+   ble_hs_cfg.reset_cb        = hostReset;
+   ble_hs_cfg.store_status_cb = ble_store_util_status_rr;
+diff --git a/components/fabgl/src/comdrivers/blemidi.cpp b/components/fabgl/src/comdrivers/blemidi.cpp
+index 87ac4fd..a267459 100644
+--- a/components/fabgl/src/comdrivers/blemidi.cpp
++++ b/components/fabgl/src/comdrivers/blemidi.cpp
+@@ -30,6 +30,7 @@
+ #include "esp_log.h"
+ 
+ #include "blemidi.h"
++#include "ps2controller.h"
+ 
+ #if CONFIG_BT_NIMBLE_ENABLED
+   #include "nvs_flash.h"
+@@ -214,6 +215,8 @@ bool BLEMIDI::begin(char const * deviceName, int queueSize)
+     return false;
+   }
+ 
++  PS2Controller::recoverMouse();
++
+   ble_hs_cfg.sync_cb = hostSynced;
+ 
+   ble_svc_gap_init();
+diff --git a/components/fabgl/src/comdrivers/ps2controller.cpp b/components/fabgl/src/comdrivers/ps2controller.cpp
+index f4d52e9..2bad616 100644
+--- a/components/fabgl/src/comdrivers/ps2controller.cpp
++++ b/components/fabgl/src/comdrivers/ps2controller.cpp
+@@ -1269,6 +1269,15 @@ void PS2Controller::stopPhysicalPorts()
+ #endif
+ 
+ 
++void PS2Controller::recoverMouse()
++{
++#if FABGL_HAS_PS2_PORTS
++  if (s_mouse)
++    s_mouse->recover();
++#endif
++}
++
++
+ void PS2Controller::attachVirtualDevice(int PS2Port, PS2VirtualDeviceKind kind)
+ {
+   if (!s_portVirtual[PS2Port])
+diff --git a/components/fabgl/src/comdrivers/ps2controller.h b/components/fabgl/src/comdrivers/ps2controller.h
+index 4b492a5..af892fb 100644
+--- a/components/fabgl/src/comdrivers/ps2controller.h
++++ b/components/fabgl/src/comdrivers/ps2controller.h
+@@ -294,6 +294,11 @@ public:
+ 
+   static void setMouse(Mouse * value)         { s_mouse = value; }
+ 
++  /**
++   * @brief Checks and re-initializes a physical PS/2 mouse if RF initialization caused it to reset.
++   */
++  static void recoverMouse();
++
+   /**
+    * @brief Returns the singleton instance of the PS2Controller class
+    *
+diff --git a/components/fabgl/src/comdrivers/ps2device.cpp b/components/fabgl/src/comdrivers/ps2device.cpp
+index 83e1075..b31e8fe 100644
+--- a/components/fabgl/src/comdrivers/ps2device.cpp
++++ b/components/fabgl/src/comdrivers/ps2device.cpp
+@@ -271,6 +271,26 @@ bool PS2Device::send_cmdEnableScanning()
+ }
+ 
+ 
++bool PS2Device::send_cmdStatusRequest(uint8_t * status, uint8_t * resolution, uint8_t * sampleRate)
++{
++  PS2DeviceLock deviceLock(this);
++  if (!sendCommand(PS2_CMD_STATUS_REQUEST, PS2_REPLY_ACK))
++    return false;
++  int b0 = getData(m_cmdSubTimeOut);
++  int b1 = getData(m_cmdSubTimeOut);
++  int b2 = getData(m_cmdSubTimeOut);
++  if (b0 < 0 || b1 < 0 || b2 < 0)
++    return false;
++  if (status)
++    *status = (uint8_t) b0;
++  if (resolution)
++    *resolution = (uint8_t) b1;
++  if (sampleRate)
++    *sampleRate = (uint8_t) b2;
++  return true;
++}
++
++
+ const int16_t REPEATRATES[32] = { 33,  37,  41,  45,  50,  54,  58,  62,  66,  75,  83,  91,
+                                  100, 108, 125, 125, 133, 149, 166, 181, 200, 217, 232, 250,
+                                  270, 303, 333, 370, 400, 434, 476, 500};
+diff --git a/components/fabgl/src/comdrivers/ps2device.h b/components/fabgl/src/comdrivers/ps2device.h
+index cdae12f..1217043 100644
+--- a/components/fabgl/src/comdrivers/ps2device.h
++++ b/components/fabgl/src/comdrivers/ps2device.h
+@@ -158,6 +158,7 @@ protected:
+   bool send_cmdIdentify(PS2DeviceType * result);
+   bool send_cmdDisableScanning();
+   bool send_cmdEnableScanning();
++  bool send_cmdStatusRequest(uint8_t * status, uint8_t * resolution = nullptr, uint8_t * sampleRate = nullptr);
+   bool send_cmdTypematicRateAndDelay(int repeatRateMS, int repeatDelayMS);
+   bool send_cmdSetSampleRate(int sampleRate);
+   bool send_cmdSetDefaultParams();
+diff --git a/components/fabgl/src/devdrivers/mouse.cpp b/components/fabgl/src/devdrivers/mouse.cpp
+index 27eec1a..3a03667 100644
+--- a/components/fabgl/src/devdrivers/mouse.cpp
++++ b/components/fabgl/src/devdrivers/mouse.cpp
+@@ -25,6 +25,7 @@
+ 
+ 
+ #include "freertos/FreeRTOS.h"
++#include "esp_log.h"
+ 
+ #include "mouse.h"
+ #include "comdrivers/ps2controller.h"
+@@ -91,6 +92,9 @@ void Mouse::begin(gpio_num_t clkGPIO, gpio_num_t dataGPIO)
+ 
+ bool Mouse::reset()
+ {
++  PS2DeviceLock deviceLock(this);
++  m_mouseType = LegacyMouse;
++
+   if (s_quickCheckHardware) {
+     m_mouseAvailable = send_cmdReset();
+   } else {
+@@ -109,6 +113,9 @@ bool Mouse::reset()
+ 
+   // negotiate compatibility and default parameters
+   if (m_mouseAvailable) {
++    // drain the trailing 0x00 device ID byte sent after 0xFA 0xAA reset reply
++    getData(50);
++
+     // try Intellimouse (three buttons + scroll wheel, 4 bytes packet)
+     if (send_cmdSetSampleRate(200) && send_cmdSetSampleRate(100) && send_cmdSetSampleRate(80) && identify() == PS2DeviceType::MouseWithScrollWheel) {
+       // Intellimouse ok!
+@@ -126,6 +133,22 @@ bool Mouse::reset()
+ }
+ 
+ 
++bool Mouse::recover()
++{
++  if (!m_mouseAvailable || isVirtual())
++    return m_mouseAvailable;
++
++  PS2DeviceLock deviceLock(this);
++  uint8_t status = 0;
++  bool ok = send_cmdStatusRequest(&status);
++  if (ok && (status & 0x20) != 0)
++    return true;
++
++  ESP_LOGW("FabGL", "PS/2 mouse stopped reporting (status=0x%02X, ok=%d), resetting...", status, (int)ok);
++  return reset();
++}
++
++
+ int Mouse::getPacketSize()
+ {
+   return (m_mouseType == Intellimouse ? 4 : 3);
+diff --git a/components/fabgl/src/devdrivers/mouse.h b/components/fabgl/src/devdrivers/mouse.h
+index f66b481..3fd89d1 100644
+--- a/components/fabgl/src/devdrivers/mouse.h
++++ b/components/fabgl/src/devdrivers/mouse.h
+@@ -164,6 +164,16 @@ public:
+    */
+   bool reset();
+ 
++  /**
++   * @brief Checks whether a physical PS/2 mouse is still reporting and resets it if needed.
++   *
++   * Useful after RF subsystem initialization (Wi-Fi / BLE phy_init), whose power transient
++   * can reset a PS/2 mouse into data-reporting-disabled state on shared 5V rails.
++   *
++   * @return True if the mouse is available and reporting data.
++   */
++  bool recover();
++
+   /**
+    * @brief Checks whether the mouse has been detected and correctly initialized.
+    *
+diff --git a/components/fabgl/src/network/netutils.cpp b/components/fabgl/src/network/netutils.cpp
+index 130070e..a898449 100644
+--- a/components/fabgl/src/network/netutils.cpp
++++ b/components/fabgl/src/network/netutils.cpp
+@@ -41,6 +41,7 @@
+ #include "lwip/netdb.h"
+ 
+ #include "fabutils.h"
++#include "comdrivers/ps2controller.h"
+ 
+ #include "netutils.h"
+ 
+@@ -94,6 +95,7 @@ bool WiFiScanner::scan(int maxItems, bool justCount)
+       }
+     }
+     esp_wifi_clear_ap_list();
++    PS2Controller::recoverMouse();
+     return r == ESP_OK;
+   }
+ 
+@@ -129,6 +131,8 @@ bool WiFiScanner::scan(int maxItems, bool justCount)
+   esp_wifi_deinit();
+   esp_event_loop_delete_default();
+ 
++  PS2Controller::recoverMouse();
++
+   return r == ESP_OK;
+ }
+ 
+@@ -234,6 +238,7 @@ WiFiConnectionState WiFiConnection::connect(char const * ssid, char const * pass
+     esp_wifi_set_mode(WIFI_MODE_STA);
+     esp_wifi_set_config(WIFI_IF_STA, &wifi_config);
+     esp_wifi_start();
++    PS2Controller::recoverMouse();
+     esp_wifi_connect();
+ 
+   }
+@@ -242,6 +247,8 @@ WiFiConnectionState WiFiConnection::connect(char const * ssid, char const * pass
+   while (m_state != WiFiConnectionState::Connected && !timeout.expired(waitConnectionTimeOutMS))
+     vTaskDelay(100 / portTICK_PERIOD_MS);
+ 
++  PS2Controller::recoverMouse();
++
+   return m_state;
+ }
+ 
+-- 
+2.56.1
+
