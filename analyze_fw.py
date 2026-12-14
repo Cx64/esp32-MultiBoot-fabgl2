@@ -26,6 +26,12 @@ CATEGORY_ORDER = {
     "Library": 4,
     "Apps": 5,
 }
+NOVGA_APPS = {
+    "compositebaseexample": "CVBS",
+    "mousestudio": "Serial",
+    "btmousestudio": "Serial",
+    "tfttest": "TFT",
+}
 
 
 def parse_app_header(data: bytes, offset: int = 0) -> dict | None:
@@ -271,7 +277,9 @@ def export_to_sd(results: list[dict], dest_dir: Path, timeout_sec: int) -> None:
     for cat, r in eligible:
         shutil.copy2(r["app_path"], fw_dir / r["filename"])
         spiffs_note = " [SPIFFS]" if any("spiffs" in ep.lower() for ep in r["extra_parts"]) else ""
-        desc = f"{r['name']} ({r['size_kb']:.1f} KB, IDF {r['idf_ver']}){spiffs_note}"
+        novga_kind = NOVGA_APPS.get(r["name"].lower()) or NOVGA_APPS.get(Path(r["filename"]).stem.lower())
+        novga_note = f" [NOVGA: {novga_kind}]" if novga_kind else ""
+        desc = f"{r['name']} ({r['size_kb']:.1f} KB, IDF {r['idf_ver']}){spiffs_note}{novga_note}"
         entries.append({
             "id": make_unique_id(r["name"], used_ids),
             "name": r["name"],

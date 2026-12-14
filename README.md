@@ -171,11 +171,23 @@ esp32-MultiBoot-fabgl2/
 │   ├── menu_model.h / menu_parser.c
 │   ├── ota_flasher.h / ota_flasher.c
 │   └── vga_ui.h / vga_ui.cpp
+├── patches/
+│   ├── fabgl2-vga-force-60hz.patch / -issue.md
+│   └── fabgl2-ps2-mouse-phy-recovery.patch / -issue.md
 ├── analyze_fw.py
 ├── apps-fabgl2-report.log
 ├── esp32-c64-fabgl2-report.log
 └── esp32_multiboot_fabgl2_architectural_specification.md
 ```
+
+## Included FabGL2 Patches
+
+The [`patches/`](patches) directory contains two independent upstream-ready patches (with corresponding GitHub issue drafts) for `fdivitto/FabGL2` (verified against `856dcf9` on LilyGO TTGO VGA32 hardware):
+
+- **`fabgl2-vga-force-60hz.patch`**: Adds opt-in `CONFIG_FABGL_VGA_FORCE_60HZ` (`components/fabgl/sdkconfig.vga60hz` + `VGA60HZ=1` in `tools/build_apps.sh`) to remap 70/75 Hz modes to standard 60 Hz timings for budget VGA-to-HDMI converters while preserving logical viewports, plus fixes `Games/ElMuro` to use `getViewPortWidth()` / `getViewPortHeight()` instead of screen height for VSync notification.
+- **`fabgl2-ps2-mouse-phy-recovery.patch`**: Adds `PS2Controller::recoverMouse()` (`0xE9` Status Request + thread-safe `Mouse::reset()`) after Wi-Fi/BLE RF initialization (`phy_init`) so PS/2 mice that brownout-reset into *Data Reporting Disabled* automatically resume streaming.
+
+*(Note: `analyze_fw.py --export-sd` keeps non-VGA FabGL2 apps in `menu.json` and tags their descriptions with `[NOVGA: CVBS]`, `[NOVGA: Serial]`, or `[NOVGA: TFT]`.)*
 
 ## Development Milestones
 
