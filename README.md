@@ -39,7 +39,7 @@ Target firmwares (`esp32-c64-fabgl2`, `PCEmulator`, `VIC20`, `Freedoom`, etc.) h
 
 ## Flash Partition Layout (`partitions.csv`)
 
-Designed for standard **4 MB (`0x400000`)** ESP32 flash configured at `DIO @ 40 MHz` (compatible with all 35 target firmwares, including those originally built at `80 MHz`):
+Designed for standard **4 MB (`0x400000`)** ESP32 flash configured at `DIO @ 40 MHz` (compatible with 36 target firmwares, including those originally built at `80 MHz`):
 
 | Name | Type | SubType | Offset | Size | Purpose |
 | :--- | :--- | :--- | :--- | :--- | :--- |
@@ -49,19 +49,20 @@ Designed for standard **4 MB (`0x400000`)** ESP32 flash configured at `DIO @ 40 
 | `ota_0` | `app` | `ota_0` | `0x0D0000` | `0x1E0000` (1920 KB) | Target firmware slot flashed on demand from MicroSD |
 | `spiffs` | `data` | `spiffs` | `0x2B0000` | `0x150000` (1344 KB) | Shared SPIFFS partition for target apps that mount SPIFFS |
 
-> **Note:** `phy_init` is omitted because all 35 compatible target firmwares have `CONFIG_ESP_PHY_INIT_DATA_IN_PARTITION` disabled, allowing `nvs` to keep a full `20 KB` allocation.
+> **Note:** `phy_init` is omitted because compatible target firmwares have `CONFIG_ESP_PHY_INIT_DATA_IN_PARTITION` disabled, allowing `nvs` to keep a full `20 KB` allocation.
 
 ## Compatible Firmware Suite
 
-Static analysis of 37 ESP-IDF `v6.1.1` builds (captured with `analyze_fw.py` in `apps-fabgl2-report.log` and `esp32-c64-fabgl2-report.log`) confirms **35 out of 37** firmwares are compatible with this layout:
+Static analysis of 37 ESP-IDF `v6.1.1` builds (captured with `analyze_fw.py` in `apps-fabgl2-report.log` and `esp32-c64-fabgl2-report.log`) confirms **35 out of 37** stock builds—and **36 out of 37** when `DrumMachine` is built with `CONFIG_DRUMMACHINE_SD_KITS=y` (`patches/fabgl2-drummachine-sd-kits.patch`)—are compatible with this layout:
 
 | Metric | Value | Notes |
 | :--- | :--- | :--- |
-| **Compatible Firmwares** | `35 / 37` | All `ESP32`, `4 MB`, `DIO`, `ESP-IDF v6.1.1` |
+| **Compatible Firmwares** | `36 / 37` (`35 / 37` stock) | All `ESP32`, `4 MB`, `DIO`, `ESP-IDF v6.1.1` |
 | **Largest Compatible Binary** | `1461.2 KB` (`PCEmulator.bin`) | Leaves `~458 KB` headroom inside `ota_0` (`1920 KB`) |
 | **C64 Emulator** | `1326.9 KB` (`esp32-c64-fabgl2.bin`) | No SPIFFS partition required |
+| **DrumMachine (SD Kits)** | `881.8 KB` (`DrumMachine.bin`) | `CONFIG_DRUMMACHINE_SD_KITS=y`; Kit 1 (`FD-16`) in flash, Kits `2..8` loaded into PSRAM from `/DrumMachine/kits/` |
 | **SPIFFS-Enabled Apps (8)** | `PCEmulator`, `VIC20`, `MacEmulator`, `Altair8800`, `MultitaskingCPM`, `FileBrowser`, `ClassicRacer`, `InputBox` | Share the `1344 KB` `spiffs` partition |
-| **Excluded (2)** | `TFTTest` (`ESP32-S3`, `16 MB`), `DrumMachine` (`3415.8 KB`) | Incompatible with 4 MB ESP32 + MultiBoot layout |
+| **Excluded (1)** | `TFTTest` (`ESP32-S3`, `16 MB`) | Incompatible MCU target (stock `DrumMachine` is `3415.8 KB` without `CONFIG_DRUMMACHINE_SD_KITS=y`) |
 
 ## Target Hardware & Pinout
 
@@ -183,7 +184,8 @@ esp32-MultiBoot-fabgl2/
 │   └── multiboot_demo.gif
 ├── patches/
 │   ├── fabgl2-vga-force-60hz.patch / -issue.md
-│   └── fabgl2-ps2-mouse-phy-recovery.patch / -issue.md
+│   ├── fabgl2-ps2-mouse-phy-recovery.patch / -issue.md
+│   └── fabgl2-drummachine-sd-kits.patch / -issue.md
 ├── analyze_fw.py
 ├── apps-fabgl2-report.log
 ├── esp32-c64-fabgl2-report.log
@@ -192,10 +194,11 @@ esp32-MultiBoot-fabgl2/
 
 ## Included FabGL2 Patches
 
-The [`patches/`](patches) directory contains two independent upstream-ready patches (with corresponding GitHub issue drafts) for `fdivitto/FabGL2` (verified against `856dcf9` on LilyGO TTGO VGA32 hardware):
+The [`patches/`](patches) directory contains three independent upstream-ready patches (with corresponding GitHub issue drafts) for `fdivitto/FabGL2` (verified against `856dcf9` on LilyGO TTGO VGA32 hardware):
 
 - **`fabgl2-vga-force-60hz.patch`**: Adds opt-in `CONFIG_FABGL_VGA_FORCE_60HZ` (`components/fabgl/sdkconfig.vga60hz` + `VGA60HZ=1` in `tools/build_apps.sh`) to remap 70/75 Hz modes to standard 60 Hz timings for budget VGA-to-HDMI converters while preserving logical viewports, plus fixes `Games/ElMuro` to use `getViewPortWidth()` / `getViewPortHeight()` instead of screen height for VSync notification.
 - **`fabgl2-ps2-mouse-phy-recovery.patch`**: Adds `PS2Controller::recoverMouse()` (`0xE9` Status Request + thread-safe `Mouse::reset()`) after Wi-Fi/BLE RF initialization (`phy_init`) so PS/2 mice that brownout-reset into *Data Reporting Disabled* automatically resume streaming.
+- **`fabgl2-drummachine-sd-kits.patch`**: Adds opt-in `CONFIG_DRUMMACHINE_SD_KITS=y` (`apps/Music/DrumMachine/sdkconfig.sdkits`) to shrink `DrumMachine.bin` from `3415.8 KB` to `881.8 KB` by keeping only Kit 1 (`FD-16`) in flash and lazy-loading Kits `2..8` into PSRAM from `/DrumMachine/kits/<KIT>/<instrument>.wav` (generated via `apps/Music/DrumMachine/tools/export_sd_kits.py`).
 
 *(Note: `analyze_fw.py --export-sd` keeps non-VGA FabGL2 apps in `menu.json` and tags their descriptions with `[NOVGA: CVBS]`, `[NOVGA: Serial]`, or `[NOVGA: TFT]`.)*
 

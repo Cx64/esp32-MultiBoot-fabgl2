@@ -1,0 +1,348 @@
+From 6a4f763d40c45905aa0cff9f6c0059839309e8b4 Mon Sep 17 00:00:00 2001
+From: Cx64 <l.montecchiani@gmail.com>
+Date: Mon, 14 Dec 2026 22:13:26 +0100
+Subject: [PATCH] DrumMachine: add CONFIG_DRUMMACHINE_SD_KITS for lazy MicroSD
+ kit loading
+
+---
+ apps/Music/DrumMachine/main/DrumMachine.cpp   |  61 +++++++-
+ apps/Music/DrumMachine/main/Kconfig.projbuild |  12 ++
+ apps/Music/DrumMachine/main/kit.h             |  12 ++
+ apps/Music/DrumMachine/sdkconfig.sdkits       |   2 +
+ .../Music/DrumMachine/tools/export_sd_kits.py | 134 ++++++++++++++++++
+ 5 files changed, 216 insertions(+), 5 deletions(-)
+ create mode 100644 apps/Music/DrumMachine/main/Kconfig.projbuild
+ create mode 100644 apps/Music/DrumMachine/sdkconfig.sdkits
+ create mode 100755 apps/Music/DrumMachine/tools/export_sd_kits.py
+
+diff --git a/apps/Music/DrumMachine/main/DrumMachine.cpp b/apps/Music/DrumMachine/main/DrumMachine.cpp
+index b154230..e4de57b 100644
+--- a/apps/Music/DrumMachine/main/DrumMachine.cpp
++++ b/apps/Music/DrumMachine/main/DrumMachine.cpp
+@@ -58,6 +58,7 @@
+ #include <stdio.h>
+ #include <sys/stat.h>
+ 
++#include "sdkconfig.h"
+ #include "fabgl.h"
+ #include "fabui.h"
+ 
+@@ -97,6 +98,7 @@ static constexpr int  INSTRUMENTS     = DrumMachine::INSTRUMENTS;
+ static constexpr int  PATTERNS        = 64;     // pattern slots (factory patterns in the first ones)
+ static constexpr int  PAGE_STEPS      = 16;     // steps shown by the grid
+ static constexpr char SDCARD_PATH[]   = "/sdcard";
++static constexpr char SD_KITS_PATH[]  = "/sdcard/DrumMachine/kits";
+ static constexpr int  MAX_SAMPLE_LEN  = KIT_SAMPLE_RATE * 4;   // user sounds: at most 4 seconds
+ static constexpr char PREFS_NAMESPACE[] = "drums";
+ static constexpr int  PREFS_VERSION   = 1;      // bump when DrumPattern, KitSettings or the song change
+@@ -621,9 +623,16 @@ public:
+   // loads patterns, kit settings, song and user sounds (NVS and SD card)
+   void init()
+   {
++    for (int k = 0; k < FACTORY_KITS; ++k)
++      m_kitLoaded[k] = FactoryKits[k].sounds[0].data != nullptr;
++
+     for (int i = 0; i < INSTRUMENTS; ++i) {
+-      for (int k = 0; k < FACTORY_KITS; ++k)
+-        m_kitSamples[k][i] = new DrumSample(FactoryKits[k].sounds[i].data, FactoryKits[k].sounds[i].length, KIT_SAMPLE_RATE);
++      for (int k = 0; k < FACTORY_KITS; ++k) {
++        if (FactoryKits[k].sounds[i].data)
++          m_kitSamples[k][i] = new DrumSample(FactoryKits[k].sounds[i].data, FactoryKits[k].sounds[i].length, KIT_SAMPLE_RATE);
++        else
++          m_kitSamples[k][i] = new DrumSample;
++      }
+       m_userSamples[i]    = new DrumSample;
+       m_samplePaths[i][0] = 0;
+       drums.setSample(i, kitSample(i));
+@@ -1346,7 +1355,7 @@ private:
+       auto name = strrchr(m_samplePaths[m_selected], '/');
+       snprintf(text, sizeof(text), "%.12s %dMS", name ? name + 1 : m_samplePaths[m_selected], sample->durationMS());
+     } else
+-      snprintf(text, sizeof(text), "%s %dMS", FactoryKits[m_kit].name, sample ? sample->durationMS() : 0);
++      snprintf(text, sizeof(text), "%s %dMS", m_kitLoaded[m_kit] ? FactoryKits[m_kit].name : FactoryKits[0].name, sample ? sample->durationMS() : 0);
+     for (auto c = text; *c; ++c)
+       *c = toupper(*c);
+     m_sampleInfo->setText(text);
+@@ -1373,18 +1382,59 @@ private:
+ 
+   DrumSample * kitSample(int instrument)
+   {
+-    return m_kitSamples[m_kit][instrument];
++    auto s = m_kitSamples[m_kit][instrument];
++    return (s && s->length() > 0) ? s : m_kitSamples[0][instrument];
++  }
++
++  void evictOtherSDKits(int keepIndex)
++  {
++    for (int j = 0; j < FACTORY_KITS; ++j) {
++      if (j == keepIndex || FactoryKits[j].sounds[0].data != nullptr || !m_kitLoaded[j])
++        continue;
++      for (int i = 0; i < INSTRUMENTS; ++i) {
++        if (drums.sample(i) == m_kitSamples[j][i])
++          drums.setSample(i, m_kitSamples[0][i]);
++        m_kitSamples[j][i]->clear();
++      }
++      m_kitLoaded[j] = false;
++    }
++  }
++
++  bool ensureKitLoaded(int k)
++  {
++    if (k < 0 || k >= FACTORY_KITS)
++      return false;
++    if (m_kitLoaded[k])
++      return true;
++    if (!mountSDCard(false))
++      return false;
++
++    int loaded = 0;
++    for (int i = 0; i < INSTRUMENTS; ++i) {
++      char path[PATH_SIZE + 32];
++      snprintf(path, sizeof(path), "%s/%s/%s.wav", SD_KITS_PATH, FactoryKits[k].name, Instruments[i].file);
++      auto err = m_kitSamples[k][i]->loadWAV(path, KIT_SAMPLE_RATE, MAX_SAMPLE_LEN);
++      if (err == DrumSampleError::OutOfMemory) {
++        evictOtherSDKits(k);
++        err = m_kitSamples[k][i]->loadWAV(path, KIT_SAMPLE_RATE, MAX_SAMPLE_LEN);
++      }
++      if (err == DrumSampleError::None)
++        ++loaded;
++    }
++    m_kitLoaded[k] = (loaded > 0);
++    return m_kitLoaded[k];
+   }
+ 
+   // selects a factory kit: the instruments with a user sound keep it (KIT SND restores the kit sound)
+   void selectKit(int index)
+   {
++    ensureKitLoaded(index);
+     m_kit = index;
+     for (int i = 0; i < INSTRUMENTS; ++i)
+       if (drums.sample(i) != m_userSamples[i])
+         drums.setSample(i, kitSample(i));
+     char text[24];
+-    snprintf(text, sizeof(text), "KIT %d %s", m_kit + 1, FactoryKits[m_kit].name);
++    snprintf(text, sizeof(text), "KIT %d %s%s", m_kit + 1, FactoryKits[m_kit].name, m_kitLoaded[m_kit] ? "" : "*");
+     m_kitStepper->setText(text);
+     updateSampleInfo();
+   }
+@@ -1927,6 +1977,7 @@ private:
+   bool               m_songMode     = false;
+   SongData           m_song         = { };
+   DrumSample *       m_kitSamples[FACTORY_KITS][INSTRUMENTS];
++  bool               m_kitLoaded[FACTORY_KITS] = { };
+   int                m_kit          = 0;      // selected factory kit
+   uiStepper *        m_kitStepper;
+   DrumSample *       m_userSamples[INSTRUMENTS];
+diff --git a/apps/Music/DrumMachine/main/Kconfig.projbuild b/apps/Music/DrumMachine/main/Kconfig.projbuild
+new file mode 100644
+index 0000000..80a15f0
+--- /dev/null
++++ b/apps/Music/DrumMachine/main/Kconfig.projbuild
+@@ -0,0 +1,12 @@
++menu "DrumMachine"
++
++    config DRUMMACHINE_SD_KITS
++        bool "Keep only FD-16 in flash and load kits 2..8 from MicroSD (/sdcard/DrumMachine/kits)"
++        default n
++        help
++            Reduces the firmware binary from ~3.4 MB to ~0.9 MB so it fits in standard
++            OTA / multi-boot partitions (< 1.9 MB). Kit 1 (FD-16) stays in flash while
++            kits 2..8 (ACOUSTIC, TR-808, TR-909, CR-78, LM-1, LM-2, DMX) are loaded on
++            demand into PSRAM from /sdcard/DrumMachine/kits/<KIT>/<instrument>.wav.
++
++endmenu
+diff --git a/apps/Music/DrumMachine/main/kit.h b/apps/Music/DrumMachine/main/kit.h
+index cf9981a..dc57d8e 100644
+--- a/apps/Music/DrumMachine/main/kit.h
++++ b/apps/Music/DrumMachine/main/kit.h
+@@ -12817,6 +12817,7 @@ static const int16_t kit_fd16_cabasa[2643] = {
+   5, -4, 1,
+ };
+ 
++#if !CONFIG_DRUMMACHINE_SD_KITS
+ static const int16_t kit_acoustic_kick[14842] = {
+   -204, -210, -203, -197, -200, -210, -203, -202, -201, -198, -190, -172, -150, -106, -18, 73,
+   143, 228, 345, 485, 643, 835, 1078, 1356, 1643, 1966, 2371, 2799, 3179, 3528, 3828, 4144,
+@@ -94331,6 +94332,7 @@ static const int16_t kit_dmx_cabasa[5109] = {
+   0, -2, -1, 1, 1, -1, -3, -1, 2, 4, 1, -2, -3, 0, 2, 1,
+   -1, -2, -1, 1, 0,
+ };
++#endif
+ 
+ struct KitSound {
+   int16_t const * data;
+@@ -94361,6 +94363,7 @@ static const FactoryKitDef FactoryKits[8] = {
+     { kit_fd16_tambourine, sizeof(kit_fd16_tambourine) / sizeof(kit_fd16_tambourine[0]) },
+     { kit_fd16_cabasa, sizeof(kit_fd16_cabasa) / sizeof(kit_fd16_cabasa[0]) },
+   } },
++#if !CONFIG_DRUMMACHINE_SD_KITS
+   { "ACOUSTIC", {
+     { kit_acoustic_kick, sizeof(kit_acoustic_kick) / sizeof(kit_acoustic_kick[0]) },
+     { kit_acoustic_snare, sizeof(kit_acoustic_snare) / sizeof(kit_acoustic_snare[0]) },
+@@ -94487,6 +94490,15 @@ static const FactoryKitDef FactoryKits[8] = {
+     { kit_dmx_tambourine, sizeof(kit_dmx_tambourine) / sizeof(kit_dmx_tambourine[0]) },
+     { kit_dmx_cabasa, sizeof(kit_dmx_cabasa) / sizeof(kit_dmx_cabasa[0]) },
+   } },
++#else
++  { "ACOUSTIC", {} },
++  { "TR-808", {} },
++  { "TR-909", {} },
++  { "CR-78", {} },
++  { "LM-1", {} },
++  { "LM-2", {} },
++  { "DMX", {} },
++#endif
+ };
+ 
+ static constexpr int FACTORY_KITS = 8;
+diff --git a/apps/Music/DrumMachine/sdkconfig.sdkits b/apps/Music/DrumMachine/sdkconfig.sdkits
+new file mode 100644
+index 0000000..ff2c4ad
+--- /dev/null
++++ b/apps/Music/DrumMachine/sdkconfig.sdkits
+@@ -0,0 +1,2 @@
++# Keep only FD-16 embedded in flash (< 1 MB binary) and load kits 2..8 from MicroSD
++CONFIG_DRUMMACHINE_SD_KITS=y
+diff --git a/apps/Music/DrumMachine/tools/export_sd_kits.py b/apps/Music/DrumMachine/tools/export_sd_kits.py
+new file mode 100755
+index 0000000..4d05819
+--- /dev/null
++++ b/apps/Music/DrumMachine/tools/export_sd_kits.py
+@@ -0,0 +1,134 @@
++#!/usr/bin/env python3
++"""Export DrumMachine factory kits from main/kit.h to WAV files for MicroSD.
++
++Writes 16-bit mono PCM WAV files (22050 Hz) under:
++  <dest>/DrumMachine/kits/<KIT_NAME>/<instrument>.wav
++
++These files are loaded on demand when building DrumMachine with
++CONFIG_DRUMMACHINE_SD_KITS=y (or via LOAD FOLDER AS KIT).
++"""
++
++import argparse
++from pathlib import Path
++import re
++import struct
++import sys
++import wave
++
++
++DEFAULT_KIT_H = Path(__file__).resolve().parent.parent / "main" / "kit.h"
++
++ARRAY_RE = re.compile(
++    r"static\s+const\s+int16_t\s+(kit_[a-z0-9_]+)\s*\[\s*\d+\s*\]\s*=\s*\{(.*?)\};",
++    re.DOTALL,
++)
++KIT_DEF_RE = re.compile(
++    r'\{\s*"([^"]+)"\s*,\s*\{\s*(.*?)\s*\}\s*\}',
++    re.DOTALL,
++)
++SAMPLE_ENTRY_RE = re.compile(r"\{\s*(kit_[a-z0-9_]+)\s*,")
++RATE_RE = re.compile(r"KIT_SAMPLE_RATE\s*=\s*(\d+)")
++FACTORY_KITS_RE = re.compile(
++    r"static\s+const\s+FactoryKitDef\s+FactoryKits\s*\[\s*\d*\s*\]\s*=\s*\{(.*?)\n\};",
++    re.DOTALL,
++)
++
++
++def parse_kit_header(kit_h_path: Path):
++    text = kit_h_path.read_text(encoding="utf-8")
++
++    rate_match = RATE_RE.search(text)
++    if not rate_match:
++        raise ValueError(f"KIT_SAMPLE_RATE not found in {kit_h_path}")
++    sample_rate = int(rate_match.group(1))
++
++    arrays = {}
++    for match in ARRAY_RE.finditer(text):
++        name, body = match.group(1), match.group(2)
++        samples = [int(tok) for tok in body.replace("\n", " ").split(",") if tok.strip()]
++        arrays[name] = samples
++
++    fk_match = FACTORY_KITS_RE.search(text)
++    if not fk_match:
++        raise ValueError(f"FactoryKits[] table not found in {kit_h_path}")
++
++    table_body = re.sub(r"#else.*?#endif", "", fk_match.group(1), flags=re.DOTALL)
++    table_body = re.sub(r"#(?:if|endif)[^\n]*", "", table_body)
++
++    kits = []
++    for kit_match in KIT_DEF_RE.finditer(table_body):
++        kit_name = kit_match.group(1)
++        entries = SAMPLE_ENTRY_RE.findall(kit_match.group(2))
++        if entries:
++            kits.append((kit_name, entries))
++
++    if not kits:
++        raise ValueError(f"No kits parsed from FactoryKits[] in {kit_h_path}")
++
++    return sample_rate, arrays, kits
++
++
++def write_wav(path: Path, samples: list[int], sample_rate: int) -> None:
++    path.parent.mkdir(parents=True, exist_ok=True)
++    pcm_bytes = struct.pack(f"<{len(samples)}h", *samples)
++    with wave.open(str(path), "wb") as wf:
++        wf.setnchannels(1)
++        wf.setsampwidth(2)
++        wf.setframerate(sample_rate)
++        wf.writeframes(pcm_bytes)
++
++
++def main() -> int:
++    parser = argparse.ArgumentParser(
++        description="Export DrumMachine kits from main/kit.h to <dest>/DrumMachine/kits/."
++    )
++    parser.add_argument(
++        "dest",
++        type=Path,
++        help="Destination root directory (e.g. MicroSD mount point)",
++    )
++    parser.add_argument(
++        "--kit-h",
++        type=Path,
++        default=DEFAULT_KIT_H,
++        help=f"Path to kit.h (default: {DEFAULT_KIT_H})",
++    )
++    parser.add_argument(
++        "--only-sd-kits",
++        action="store_true",
++        help="Skip Kit 1 (FD-16, embedded in flash) and export only kits 2..N",
++    )
++    args = parser.parse_args()
++
++    if not args.kit_h.is_file():
++        print(f"Error: kit.h not found at {args.kit_h}", file=sys.stderr)
++        return 1
++
++    sample_rate, arrays, kits = parse_kit_header(args.kit_h)
++    kits_out_root = args.dest / "DrumMachine" / "kits"
++
++    start_idx = 1 if args.only_sd_kits else 0
++    total_files = 0
++    total_bytes = 0
++
++    for kit_name, array_names in kits[start_idx:]:
++        kit_dir = kits_out_root / kit_name
++        for array_name in array_names:
++            if array_name not in arrays:
++                print(f"Error: sample array '{array_name}' missing", file=sys.stderr)
++                return 1
++            inst_name = array_name.rsplit("_", 1)[-1]
++            out_file = kit_dir / f"{inst_name}.wav"
++            write_wav(out_file, arrays[array_name], sample_rate)
++            total_files += 1
++            total_bytes += out_file.stat().st_size
++
++    print(
++        f"Exported {total_files} WAV files ({len(kits) - start_idx} kits, "
++        f"{total_bytes / 1024:.1f} KB, {sample_rate} Hz 16-bit mono) to {kits_out_root}"
++    )
++    return 0
++
++
++if __name__ == "__main__":
++    raise SystemExit(main())
+-- 
+2.56.1
+
