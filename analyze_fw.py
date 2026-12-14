@@ -32,6 +32,47 @@ NOVGA_APPS = {
     "btmousestudio": "Serial",
     "tfttest": "TFT",
 }
+NON_APP_BINS = {"bootloader.bin", "partition-table.bin", "ota_data_initial.bin"}
+KNOWN_CATEGORIES = {
+    "altair8800": "Emulators",
+    "macemulator": "Emulators",
+    "multitaskingcpm": "Emulators",
+    "pcemulator": "Emulators",
+    "vic20": "Emulators",
+    "esp32-c64-fabgl2": "Emulators",
+    "classicracer": "Games",
+    "elmuro": "Games",
+    "freedoom": "Games",
+    "spaceinvaders": "Games",
+    "ansiterminal": "InputOutput",
+    "filebrowser": "InputOutput",
+    "networkterminal": "InputOutput",
+    "drummachine": "Music",
+    "songs": "Music",
+    "soundchipsimulator": "Music",
+    "synth": "Music",
+    "audio": "Library",
+    "btkeyboardscancodes": "Library",
+    "btmousestudio": "Library",
+    "collisiondetection": "Library",
+    "compositebaseexample": "Library",
+    "directvga": "Library",
+    "doublebuffer": "Library",
+    "graphicaluserinterface": "Library",
+    "hardwaretest": "Library",
+    "inputbox": "Library",
+    "keyboardscancodes": "Library",
+    "keyboardvirtualkeys": "Library",
+    "loopbackterminal": "Library",
+    "modelinestudio": "Library",
+    "mouseonscreen": "Library",
+    "mousestudio": "Library",
+    "simpleterminalout": "Library",
+    "simpletextterminalout": "Library",
+    "sprites": "Library",
+    "terminalcharset": "Library",
+    "tfttest": "Library",
+}
 
 
 def parse_app_header(data: bytes, offset: int = 0) -> dict | None:
@@ -92,24 +133,34 @@ def scan_fs_hints(data: bytes) -> list[str]:
     return hints
 
 
-def infer_category(build_dir: Path, project: str) -> str:
-    resolved_parts = build_dir.resolve().parts
-    prefix_map = [
-        ("Emulators", "Emulators"),
-        ("Games", "Games"),
-        ("InputOutput", "InputOutput"),
-        ("LibraryFeatures", "Library"),
-        ("Music", "Music"),
-    ]
-    for part in resolved_parts:
-        for prefix, category in prefix_map:
-            if part == prefix or part.startswith(f"{prefix}_"):
-                return category
+def infer_category(build_dir: Path | None, project: str) -> str:
+    if build_dir is not None:
+        resolved_parts = build_dir.resolve().parts
+        prefix_map = [
+            ("Emulators", "Emulators"),
+            ("Games", "Games"),
+            ("InputOutput", "InputOutput"),
+            ("LibraryFeatures", "Library"),
+            ("Music", "Music"),
+        ]
+        for part in resolved_parts:
+            for prefix, category in prefix_map:
+                if part == prefix or part.startswith(f"{prefix}_"):
+                    return category
 
     low = project.lower()
+    if low in KNOWN_CATEGORIES:
+        return KNOWN_CATEGORIES[low]
     if "c64" in low or "emu" in low:
         return "Emulators"
     return "Apps"
+
+
+def format_description(name: str, size_kb: float, idf_ver: str, filename: str, has_spiffs: bool) -> str:
+    spiffs_note = " [SPIFFS]" if has_spiffs else ""
+    novga_kind = NOVGA_APPS.get(name.lower()) or NOVGA_APPS.get(Path(filename).stem.lower())
+    novga_note = f" [NOVGA: {novga_kind}]" if novga_kind else ""
+    return f"{name} ({size_kb:.1f} KB, IDF {idf_ver}){spiffs_note}{novga_note}"
 
 
 def make_unique_id(name: str, used: set[str]) -> str:
@@ -276,10 +327,8 @@ def export_to_sd(results: list[dict], dest_dir: Path, timeout_sec: int) -> None:
     entries = []
     for cat, r in eligible:
         shutil.copy2(r["app_path"], fw_dir / r["filename"])
-        spiffs_note = " [SPIFFS]" if any("spiffs" in ep.lower() for ep in r["extra_parts"]) else ""
-        novga_kind = NOVGA_APPS.get(r["name"].lower()) or NOVGA_APPS.get(Path(r["filename"]).stem.lower())
-        novga_note = f" [NOVGA: {novga_kind}]" if novga_kind else ""
-        desc = f"{r['name']} ({r['size_kb']:.1f} KB, IDF {r['idf_ver']}){spiffs_note}{novga_note}"
+        has_spiffs = any("spiffs" in ep.lower() for ep in r["extra_parts"])
+        desc = format_description(r["name"], r["size_kb"], r["idf_ver"], r["filename"], has_spiffs)
         entries.append({
             "id": make_unique_id(r["name"], used_ids),
             "name": r["name"],
@@ -306,6 +355,97 @@ def export_to_sd(results: list[dict], dest_dir: Path, timeout_sec: int) -> None:
             print(f"    - {fname}: {reason}")
 
 
+def reindex_sd(sd_dir: Path, timeout_sec: int) -> None:
+    fw_dir = sd_dir / "firmware" if (sd_dir / "firmware").is_dir() else sd_dir
+    if not fw_dir.is_dir():
+        print(f"[ERR] Cartella firmware non trovata in {sd_dir}")
+        sys.exit(1)
+
+    clamped_timeout = max(0, min(60, timeout_sec))
+    menu_path = fw_dir / "menu.json"
+    existing_meta_by_file: dict[str, tuple[str | None, bool]] = {}
+    if menu_path.is_file():
+        try:
+            old_menu = json.loads(menu_path.read_text(encoding="utf-8"))
+            for item in old_menu.get("entries", []):
+                fname = item.get("file", "")
+                if fname:
+                    cat = item.get("category") or None
+                    had_spiffs = "[spiffs]" in str(item.get("description", "")).lower()
+                    existing_meta_by_file[fname.lower()] = (cat, had_spiffs)
+        except Exception:
+            pass
+
+    eligible = []
+    skipped = []
+    for bin_path in sorted(fw_dir.glob("*.bin")):
+        fname = bin_path.name
+        if fname.lower() in NON_APP_BINS:
+            skipped.append((fname, "binario di sistema escluso"))
+            continue
+        data = bin_path.read_bytes()
+        app_size = len(data)
+        if app_size <= 0 or app_size > MAX_OTA_SIZE:
+            skipped.append((fname, f"App ({app_size / 1024:.1f} KB) supera ota_0 ({MAX_OTA_SIZE / 1024:.0f} KB)"))
+            continue
+        hdr = parse_app_header(data, 0)
+        if not hdr or hdr["project"] == "-":
+            skipped.append((fname, "header ESP32 / esp_app_desc_t non valido"))
+            continue
+        if hdr["chip"] != "ESP32":
+            skipped.append((fname, f"Chip non compatibile: {hdr['chip']}"))
+            continue
+        if hdr["flash_size"] in ("8MB", "16MB"):
+            skipped.append((fname, f"Flash configurata a {hdr['flash_size']} (> 4MB)"))
+            continue
+        if hdr["project"] == "esp32-MultiBoot-fabgl2":
+            skipped.append((fname, "Launcher esp32-MultiBoot-fabgl2 escluso"))
+            continue
+
+        name = hdr["project"]
+        prev_cat, prev_spiffs = existing_meta_by_file.get(fname.lower(), (None, False))
+        cat = prev_cat or infer_category(None, name)
+        has_spiffs = prev_spiffs or ("SPIFFS" in scan_fs_hints(data))
+        eligible.append((cat, {
+            "name": name,
+            "filename": fname,
+            "size_kb": app_size / 1024,
+            "version": hdr["version"] if hdr["version"] != "-" else "",
+            "idf_ver": hdr["idf_ver"],
+            "has_spiffs": has_spiffs,
+        }))
+
+    eligible.sort(key=lambda item: (CATEGORY_ORDER.get(item[0], 99), item[1]["name"].lower(), item[1]["filename"].lower()))
+
+    used_ids: set[str] = set()
+    entries = []
+    for cat, item in eligible:
+        desc = format_description(item["name"], item["size_kb"], item["idf_ver"], item["filename"], item["has_spiffs"])
+        entries.append({
+            "id": make_unique_id(item["name"], used_ids),
+            "name": item["name"],
+            "category": cat,
+            "file": item["filename"],
+            "version": item["version"],
+            "description": desc,
+        })
+
+    menu_payload = {
+        "default_timeout_sec": clamped_timeout,
+        "entries": entries,
+    }
+    menu_path.write_text(json.dumps(menu_payload, indent=2, ensure_ascii=True) + "\n", encoding="utf-8")
+
+    print("=== REINDEX SD COMPLETATO ===")
+    print(f"  Cartella     : {fw_dir.resolve()}")
+    print(f"  menu.json    : {menu_path.resolve()} (timeout={clamped_timeout}s)")
+    print(f"  Indicizzati  : {len(entries)} firmware")
+    if skipped:
+        print(f"  Esclusi      : {len(skipped)}")
+        for fname, reason in skipped:
+            print(f"    - {fname}: {reason}")
+
+
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         description="Analizza build ESP-IDF e opzionalmente esporta /firmware + menu.json per esp32-MultiBoot-fabgl2."
@@ -324,6 +464,13 @@ def parse_args() -> argparse.Namespace:
         help="Esporta i binari compatibili e genera menu.json dentro DEST/firmware/",
     )
     parser.add_argument(
+        "--reindex-sd",
+        type=Path,
+        default=None,
+        metavar="SD_DIR",
+        help="Rigenera menu.json direttamente dai .bin presenti in SD_DIR/firmware/ (o SD_DIR)",
+    )
+    parser.add_argument(
         "--timeout",
         type=int,
         default=20,
@@ -334,6 +481,10 @@ def parse_args() -> argparse.Namespace:
 
 def main():
     args = parse_args()
+    if args.reindex_sd is not None:
+        reindex_sd(args.reindex_sd, args.timeout)
+        return
+
     inputs = [Path(arg) for arg in args.paths]
     builds = discover_builds(inputs)
 

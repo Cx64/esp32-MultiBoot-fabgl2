@@ -92,6 +92,9 @@ python3 analyze_fw.py /path/to/esp32-c64-fabgl2/build /path/to/FabGL2/apps
 # Export compatible binaries and generate /firmware/menu.json on your SD card
 python3 analyze_fw.py --export-sd /media/user/SDCARD --timeout 20 \
   /path/to/esp32-c64-fabgl2/build /path/to/FabGL2/apps
+
+# Or regenerate menu.json directly from the .bin files already on your SD card
+python3 analyze_fw.py --reindex-sd /media/user/SDCARD --timeout 20
 ```
 
 `esp32-MultiBoot-fabgl2` itself, non-ESP32 targets (e.g., ESP32-S3), >4 MB builds, and binaries exceeding `1920 KB` (`0x1E0000`) are automatically excluded.
