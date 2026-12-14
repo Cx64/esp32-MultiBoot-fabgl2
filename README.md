@@ -10,6 +10,21 @@ A GRUB / Limine-inspired multi-firmware VGA bootloader and SD card menu for the 
 
 > **Status:** All 4 milestones (custom bootloader + 4 MB partitions, MicroSD OTA flasher with NVS cache, Limine-style VGA + PS/2 UI, and `--export-sd` PC tooling) are implemented and verified on LilyGO TTGO VGA32 hardware. See [esp32_multiboot_fabgl2_architectural_specification.md](esp32_multiboot_fabgl2_architectural_specification.md) for the architectural specification.
 
+<p align="center">
+  <img src="images/multiboot_menu.png" alt="esp32-MultiBoot-fabgl2 live hardware VGA menu on LilyGO TTGO VGA32" width="640"><br>
+  <em>Real hardware VGA capture from LilyGO TTGO VGA32 (<code>v0.1.0</code>): Limine-style <code>80&times;30</code> boot menu with category tabs, NVS cache indicator (<code>*CACHED</code>), and 36 firmwares loaded from MicroSD</em>
+</p>
+
+<details>
+<summary><strong>&#9654; Watch live hardware VGA demo capture (1m22s, 640&times;480)</strong></summary>
+
+<p align="center">
+  <img src="images/multiboot_demo.gif" alt="esp32-MultiBoot-fabgl2 live hardware VGA demo" width="512"><br>
+  <em>Animated preview &mdash; <a href="images/multiboot_demo.mp4">download full 640&times;480 MP4 capture (4.3 MB)</a></em>
+</p>
+
+</details>
+
 ## Features & Boot Architecture
 
 Target firmwares (`esp32-c64-fabgl2`, `PCEmulator`, `VIC20`, `Freedoom`, etc.) have no awareness of `esp32-MultiBoot-fabgl2`. To guarantee returning to the launcher on cold boot or hardware reset while supporting seamless software handoff to `ota_0`, the custom second-stage bootloader (`bootloader_components/main/bootloader_start.c`) combines a hardware RTC register (`RTC_CNTL_STORE0_REG`, unused by ESP32 ROM and ESP-IDF v6.1.1) with `esp_rom_get_reset_reason(0)`:
@@ -174,6 +189,10 @@ esp32-MultiBoot-fabgl2/
 │   ├── menu_model.h / menu_parser.c
 │   ├── ota_flasher.h / ota_flasher.c
 │   └── vga_ui.h / vga_ui.cpp
+├── images/
+│   ├── multiboot_menu.png
+│   ├── multiboot_demo.gif
+│   └── multiboot_demo.mp4
 ├── patches/
 │   ├── fabgl2-vga-force-60hz.patch / -issue.md
 │   └── fabgl2-ps2-mouse-phy-recovery.patch / -issue.md
