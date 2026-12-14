@@ -11,19 +11,9 @@ A GRUB / Limine-inspired multi-firmware VGA bootloader and SD card menu for the 
 > **Status:** All 4 milestones (custom bootloader + 4 MB partitions, MicroSD OTA flasher with NVS cache, Limine-style VGA + PS/2 UI, and `--export-sd` PC tooling) are implemented and verified on LilyGO TTGO VGA32 hardware. See [esp32_multiboot_fabgl2_architectural_specification.md](esp32_multiboot_fabgl2_architectural_specification.md) for the architectural specification.
 
 <p align="center">
-  <img src="images/multiboot_menu.png" alt="esp32-MultiBoot-fabgl2 live hardware VGA menu on LilyGO TTGO VGA32" width="640"><br>
-  <em>Real hardware VGA capture from LilyGO TTGO VGA32 (<code>v0.1.0</code>): Limine-style <code>80&times;30</code> boot menu with category tabs, NVS cache indicator (<code>*CACHED</code>), and 36 firmwares loaded from MicroSD</em>
+  <img src="images/multiboot_demo.gif" alt="esp32-MultiBoot-fabgl2 live hardware VGA demo on LilyGO TTGO VGA32" width="640"><br>
+  <em>Real hardware VGA capture from LilyGO TTGO VGA32 (<code>v0.1.0</code>): Limine-style <code>80&times;30</code> boot menu, category filters, NVS cache hit, and live firmware handoff</em>
 </p>
-
-<details>
-<summary><strong>&#9654; Watch live hardware VGA demo capture (1m22s, 640&times;480)</strong></summary>
-
-<p align="center">
-  <img src="images/multiboot_demo.gif" alt="esp32-MultiBoot-fabgl2 live hardware VGA demo" width="512"><br>
-  <em>Animated preview &mdash; <a href="images/multiboot_demo.mp4">download full 640&times;480 MP4 capture (4.3 MB)</a></em>
-</p>
-
-</details>
 
 ## Features & Boot Architecture
 
@@ -190,9 +180,7 @@ esp32-MultiBoot-fabgl2/
 │   ├── ota_flasher.h / ota_flasher.c
 │   └── vga_ui.h / vga_ui.cpp
 ├── images/
-│   ├── multiboot_menu.png
-│   ├── multiboot_demo.gif
-│   └── multiboot_demo.mp4
+│   └── multiboot_demo.gif
 ├── patches/
 │   ├── fabgl2-vga-force-60hz.patch / -issue.md
 │   └── fabgl2-ps2-mouse-phy-recovery.patch / -issue.md
